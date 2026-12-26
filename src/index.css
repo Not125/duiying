@@ -1,0 +1,249 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Mindwell Design System - Calm, minimal, privacy-first emotional companion */
+
+@layer base {
+  :root {
+    /* Core palette - warm, calming neutrals */
+    --background: 40 25% 97%;
+    --foreground: 220 15% 20%;
+
+    --card: 40 20% 99%;
+    --card-foreground: 220 15% 20%;
+
+    --popover: 40 20% 99%;
+    --popover-foreground: 220 15% 20%;
+
+    /* Sage green - calming primary */
+    --primary: 150 25% 45%;
+    --primary-foreground: 40 25% 98%;
+
+    /* Warm cream secondary */
+    --secondary: 35 30% 92%;
+    --secondary-foreground: 220 15% 25%;
+
+    /* Soft muted tones */
+    --muted: 40 15% 93%;
+    --muted-foreground: 220 10% 50%;
+
+    /* Gentle lavender accent for emotional moments */
+    --accent: 270 30% 90%;
+    --accent-foreground: 270 25% 35%;
+
+    /* Alert states */
+    --destructive: 0 65% 55%;
+    --destructive-foreground: 0 0% 100%;
+    
+    /* Warning/crisis - warm amber */
+    --warning: 35 90% 55%;
+    --warning-foreground: 35 90% 15%;
+
+    /* Success - soft teal */
+    --success: 160 40% 45%;
+    --success-foreground: 160 40% 98%;
+
+    --border: 40 20% 88%;
+    --input: 40 20% 88%;
+    --ring: 150 25% 45%;
+
+    --radius: 1rem;
+
+    /* Custom tokens for the app */
+    --journal-bg: 40 30% 98%;
+    --emotion-low: 150 35% 55%;
+    --emotion-medium: 45 70% 55%;
+    --emotion-high: 15 70% 55%;
+    --emotion-critical: 0 75% 55%;
+
+    /* 对影 - 暖陶土色调 */
+    --warm-bg: 22 100% 97%;        /* #FFF5F0 暖白 */
+    --warm-panel: 22 35% 87%;      /* #E8D9D0 淡陶土 */
+    --warm-panel-soft: 22 50% 94%; /* 更浅版本 */
+    --warm-text: 22 18% 24%;       /* #4A3B32 深灰 */
+    --warm-accent: 18 55% 60%;     /* 强调色 */
+
+    /* Sidebar */
+    --sidebar-background: 40 25% 96%;
+    --sidebar-foreground: 220 15% 25%;
+    --sidebar-primary: 150 25% 45%;
+    --sidebar-primary-foreground: 40 25% 98%;
+    --sidebar-accent: 40 20% 92%;
+    --sidebar-accent-foreground: 220 15% 25%;
+    --sidebar-border: 40 20% 88%;
+    --sidebar-ring: 150 25% 45%;
+  }
+
+  .dark {
+    --background: 220 20% 10%;
+    --foreground: 40 20% 92%;
+
+    --card: 220 18% 13%;
+    --card-foreground: 40 20% 92%;
+
+    --popover: 220 18% 13%;
+    --popover-foreground: 40 20% 92%;
+
+    --primary: 150 30% 50%;
+    --primary-foreground: 220 20% 10%;
+
+    --secondary: 220 15% 18%;
+    --secondary-foreground: 40 20% 90%;
+
+    --muted: 220 15% 18%;
+    --muted-foreground: 40 15% 60%;
+
+    --accent: 270 20% 25%;
+    --accent-foreground: 270 30% 85%;
+
+    --destructive: 0 60% 45%;
+    --destructive-foreground: 0 0% 100%;
+    
+    --warning: 35 80% 50%;
+    --warning-foreground: 35 90% 10%;
+
+    --success: 160 35% 40%;
+    --success-foreground: 160 40% 95%;
+
+    --border: 220 15% 20%;
+    --input: 220 15% 20%;
+    --ring: 150 30% 50%;
+
+    --journal-bg: 220 18% 12%;
+    --emotion-low: 150 35% 45%;
+    --emotion-medium: 45 60% 50%;
+    --emotion-high: 15 60% 50%;
+    --emotion-critical: 0 65% 50%;
+
+    --sidebar-background: 220 20% 11%;
+    --sidebar-foreground: 40 20% 90%;
+    --sidebar-primary: 150 30% 50%;
+    --sidebar-primary-foreground: 220 20% 10%;
+    --sidebar-accent: 220 15% 16%;
+    --sidebar-accent-foreground: 40 20% 90%;
+    --sidebar-border: 220 15% 18%;
+    --sidebar-ring: 150 30% 50%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  /* Custom scrollbar for journal feel */
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: hsl(var(--muted));
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.3);
+  }
+}
+
+@layer utilities {
+  /* Breathing animation for calming effect */
+  .animate-breathe {
+    animation: breathe 4s ease-in-out infinite;
+  }
+
+  @keyframes breathe {
+    0%, 100% {
+      transform: scale(1);
+      opacity: 0.8;
+    }
+    50% {
+      transform: scale(1.05);
+      opacity: 1;
+    }
+  }
+
+  /* Gentle fade in */
+  .animate-fade-in {
+    animation: fadeIn 0.5s ease-out forwards;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Slide up animation */
+  .animate-slide-up {
+    animation: slideUp 0.4s ease-out forwards;
+  }
+
+  @keyframes slideUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Pulse gentle for notifications */
+  .animate-pulse-gentle {
+    animation: pulseGentle 2s ease-in-out infinite;
+  }
+
+  @keyframes pulseGentle {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.7;
+    }
+  }
+
+  /* Journal entry text styling */
+  .journal-text {
+    @apply leading-relaxed tracking-wide;
+    line-height: 1.8;
+  }
+
+  /* Emotion intensity gradients */
+  .emotion-low {
+    background: linear-gradient(135deg, hsl(var(--emotion-low) / 0.2), hsl(var(--emotion-low) / 0.1));
+    border-color: hsl(var(--emotion-low) / 0.5);
+  }
+
+  .emotion-medium {
+    background: linear-gradient(135deg, hsl(var(--emotion-medium) / 0.2), hsl(var(--emotion-medium) / 0.1));
+    border-color: hsl(var(--emotion-medium) / 0.5);
+  }
+
+  .emotion-high {
+    background: linear-gradient(135deg, hsl(var(--emotion-high) / 0.2), hsl(var(--emotion-high) / 0.1));
+    border-color: hsl(var(--emotion-high) / 0.5);
+  }
+
+  .emotion-critical {
+    background: linear-gradient(135deg, hsl(var(--emotion-critical) / 0.2), hsl(var(--emotion-critical) / 0.1));
+    border-color: hsl(var(--emotion-critical) / 0.5);
+  }
+}

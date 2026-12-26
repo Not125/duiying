@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>对影 5.3 · 不同情绪的回应策略流程图</title>
+<style>
+  :root{
+    --ink:#0f172a; --body:#334155; --muted:#64748b; --line:#cbd5e1;
+    --paper:#f7f5f0;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:32px 28px 64px;
+    background:#fff; color:var(--ink);
+    font-family:"Segoe UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif;
+    line-height:1.65;
+  }
+  .wrap{max-width:1640px;margin:0 auto}
+  h1{font-size:30px;line-height:1.3;margin:0 0 10px;letter-spacing:.5px}
+  .sub{color:var(--muted);font-size:15px;margin:0 0 6px}
+  .meta{color:#94a3b8;font-size:13px;margin:0 0 34px}
+  h2{font-size:21px;margin:44px 0 6px;padding-left:12px;border-left:5px solid #2563eb}
+  h2 .n{color:#2563eb;margin-right:8px}
+  .cap{color:var(--muted);font-size:14px;margin:0 0 14px}
+  .fig{background:var(--paper);border:1px solid #e7e2d8;border-radius:14px;padding:8px}
+  svg{display:block;width:100%;height:auto}
+  table{border-collapse:collapse;width:100%;margin:12px 0 8px;font-size:14px}
+  th,td{border:1px solid #e2e8f0;padding:10px 12px;vertical-align:top;text-align:left}
+  th{background:#f1f5f9;font-weight:700;white-space:nowrap}
+  td.k{font-weight:700;white-space:nowrap}
+  .row-safety td:first-child{color:#b91c1c}
+  .row-severe td:first-child{color:#c2410c}
+  .row-mild td:first-child{color:#c2410c}
+  .row-reflect td:first-child{color:#15803d}
+  .row-neutral td:first-child{color:#475569}
+  .note{background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #64748b;border-radius:8px;padding:14px 18px;font-size:14px;color:var(--body);margin:18px 0}
+  .note b{color:var(--ink)}
+  code{background:#eef2f7;border-radius:4px;padding:1px 6px;font-family:Consolas,monospace;font-size:13px;color:#0f172a}
+  ul{margin:8px 0 0;padding-left:22px}
+  li{margin:4px 0;color:var(--body);font-size:14px}
+  footer{margin-top:48px;color:#94a3b8;font-size:12.5px;border-top:1px solid #e2e8f0;padding-top:14px}
+  @page{size:A3 landscape;margin:10mm}
+  @media print{
+    body{padding:0;background:#fff}
+    h1{font-size:24px}
+    h2{break-after:avoid}
+    .fig{break-inside:avoid;border:none;background:#fff}
+    .note,table{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>对影 5.3 · 不同情绪的回应策略流程图</h1>
+  <p class="sub">规则层先定「姿态」，Prompt 层再定「语气」，能硬约束的一律由服务端兜底拼接。</p>
+  <p class="meta">依据 <code>backend/strategy.py</code>、<code>backend/prompts.py</code>、<code>backend/main.py</code> 当前实现整理｜判定顺序不可调换</p>
+
+  <h2><span class="n">一</span>判定与分流：这句话属于哪一档</h2>
+  <p class="cap">从输入到五个档位。每个「是／否」分支都对应代码里的一个 <code>if</code>，判定结果附带命中的词，可逐条核对。</p>
+
+  <div class="fig">
+  <svg viewBox="0 0 1560 1250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="判定与分流流程图">
+    <style>
+      .bg{fill:#f7f5f0}
+      .card{fill:#ffffff;stroke:#cbd5e1;stroke-width:1.5}
+      .process{fill:#f2f7ff;stroke:#2563eb;stroke-width:1.6}
+      .decision{fill:#fff7e8;stroke:#d97706;stroke-width:1.8}
+      .safety{fill:#fdecec;stroke:#dc2626;stroke-width:1.8}
+      .arousal{fill:#fff1e6;stroke:#ea580c;stroke-width:1.8}
+      .reflect{fill:#edf7ee;stroke:#16a34a;stroke-width:1.8}
+      .neutral{fill:#f1f5f9;stroke:#64748b;stroke-width:1.8}
+      .dash{fill:#ffffff;stroke:#94a3b8;stroke-width:1.5;stroke-dasharray:7 6}
+      .arrow{stroke:#334155;stroke-width:1.8;fill:none;marker-end:url(#ah)}
+      .arrowd{stroke:#94a3b8;stroke-width:1.6;fill:none;stroke-dasharray:7 5;marker-end:url(#ah2)}
+      .t{font-family:"Segoe UI","Microsoft YaHei",sans-serif}
+      .h{font-size:19px;font-weight:700;fill:#0f172a}
+      .b{font-size:15px;fill:#334155}
+      .s{font-size:13.5px;fill:#64748b}
+      .tag{font-size:13px;font-weight:700;fill:#64748b;letter-spacing:1px}
+      .lbl{font-size:14px;font-weight:700;fill:#b45309;paint-order:stroke;stroke:#f7f5f0;stroke-width:5px}
+      .lh{font-size:15px;font-weight:700;fill:#0f172a}
+    </style>
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+      </marker>
+      <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/>
+      </marker>
+    </defs>
+
+    <rect class="bg" x="0" y="0" width="1560" height="1250" rx="10"/>
+
+    <!-- ============ 输入 ============ -->
+    <rect class="card" x="150" y="30" width="520" height="84" rx="12"/>
+    <text class="t tag" x="176" y="60">输入</text>
+    <text class="t h" x="176" y="92">用户本轮文字 ＋ 最近 6 轮历史</text>
+    <path class="arrow" d="M410,114 L410,148"/>
+
+    <!-- ============ 判定 1：安全 ============ -->
+    <polygon class="decision" points="150,198 178,150 642,150 670,198 642,246 178,246"/>
+    <text class="t h" x="410" y="190" text-anchor="middle">命中风险词？</text>
+    <text class="t s" x="410" y="218" text-anchor="middle">本轮 或 最近 6 轮历史（只看关键词，不做语义判断）</text>
+    <path class="arrow" d="M670,198 L788,198"/>
+    <text class="t lbl" x="712" y="186">是</text>
+
+    <rect class="safety" x="790" y="128" width="720" height="140" rx="12"/>
+    <text class="t h" x="818" y="164">① safety｜固定安全话术</text>
+    <text class="t b" x="818" y="194">不调模型、不生成正文、不推荐文学</text>
+    <text class="t b" x="818" y="220">台词固定：「你提到的情况让我担心你的安全…」</text>
+    <text class="t s" x="818" y="246">返回 safety=true，附 2 条紧急行动建议 → 直接结束</text>
+
+    <path class="arrow" d="M410,246 L410,298"/>
+    <text class="t lbl" x="428" y="278">否</text>
+
+    <!-- ============ 打分 ============ -->
+    <rect class="process" x="150" y="300" width="520" height="150" rx="12"/>
+    <text class="t h" x="176" y="332">② 信号打分（只看本轮文本）</text>
+    <text class="t b" x="176" y="364">arousal = min(3, 情绪词次数 + 连续感叹号≥2 记 1)</text>
+    <text class="t b" x="176" y="392">blocked = min(2, 身体不适词数 + 行动受阻词数)</text>
+    <text class="t b" x="176" y="420">reflect = min(2, 反思信号词数)</text>
+    <path class="arrow" d="M410,450 L410,500"/>
+
+    <!-- ============ 判定 2：高唤醒 ============ -->
+    <polygon class="decision" points="150,590 178,502 642,502 670,590 642,678 178,678"/>
+    <text class="t h" x="410" y="540" text-anchor="middle">任一成立即判为高唤醒？</text>
+    <text class="t b" x="410" y="572" text-anchor="middle">arousal ≥ 2</text>
+    <text class="t b" x="410" y="600" text-anchor="middle">或 arousal ≥ 1 且 reflect = 0</text>
+    <text class="t b" x="410" y="628" text-anchor="middle">或 blocked ≥ 2 且 reflect = 0</text>
+    <text class="t s" x="410" y="656" text-anchor="middle">（风险词已在 ① 拦下，这里不再判 safety）</text>
+
+    <path class="arrow" d="M670,590 L788,590"/>
+    <text class="t lbl" x="712" y="578">是</text>
+
+    <rect class="arousal" x="790" y="470" width="720" height="250" rx="12"/>
+    <text class="t h" x="818" y="506">③ high_arousal｜重度 / 轻度</text>
+    <text class="t b" x="818" y="538">severe：命中 崩溃 / 撑不住 / 投降 / 受不了 / 想哭 / 站不住 / 喘不过气</text>
+    <text class="t b" x="818" y="564">或 arousal ≥ 2，或 blocked ≥ 2，或躯体紧绷且有情绪 / 受阻</text>
+    <text class="t b" x="818" y="596">mild：只出现一个情绪词，且没有反思信号</text>
+    <text class="t s" x="818" y="626">两档都只给 1 个动作、全文 ≤3 句；mild 可以省掉开场安抚</text>
+    <text class="t lh" x="818" y="664">→ 进入服务端三段式拼装（见图 2）</text>
+    <text class="t s" x="818" y="694">本档强制关闭文学推荐，诗只会加重负担</text>
+
+    <path class="arrow" d="M410,678 L410,728"/>
+    <text class="t lbl" x="428" y="710">否</text>
+
+    <!-- ============ 判定 3：反思 ============ -->
+    <polygon class="decision" points="150,778 178,730 642,730 670,778 642,826 178,826"/>
+    <text class="t h" x="410" y="772" text-anchor="middle">有反思信号？</text>
+    <text class="t s" x="410" y="800" text-anchor="middle">我是不是… / 是不是因为… / 回头看… / 总在…</text>
+
+    <path class="arrow" d="M670,778 L788,778"/>
+    <text class="t lbl" x="712" y="766">是</text>
+
+    <rect class="reflect" x="790" y="748" width="720" height="170" rx="12"/>
+    <text class="t h" x="818" y="784">④ reflective｜反思档</text>
+    <text class="t b" x="818" y="814">Prompt：REFLECTIVE_PROMPT</text>
+    <text class="t b" x="818" y="840">先具体共情 → 再温和重新框定 → 需要时才给可选小步骤</text>
+    <text class="t b" x="818" y="866">2–4 句，一轮最多 1 个开放问题</text>
+    <text class="t s" x="818" y="894">content_id 必须为 null；不否定感受、不硬塞正能量</text>
+
+    <path class="arrow" d="M410,826 L410,878"/>
+    <text class="t lbl" x="428" y="860">否</text>
+
+    <!-- ============ 兜底 ============ -->
+    <rect class="neutral" x="150" y="880" width="520" height="130" rx="12"/>
+    <text class="t h" x="176" y="916">⑤ neutral｜兜底档</text>
+    <text class="t b" x="176" y="946">Prompt：BASE（5.2 原文，一字未改）</text>
+    <text class="t b" x="176" y="972">1–4 句，自然承接，不强行分档</text>
+    <text class="t s" x="176" y="998">没命中任何规则就走这里，行为与 5.2 完全一致</text>
+
+    <!-- ============ 右侧补充说明 ============ -->
+    <rect class="dash" x="790" y="944" width="720" height="112" rx="12"/>
+    <text class="t lh" x="818" y="980">为什么判定顺序不能动</text>
+    <text class="t b" x="818" y="1008">安全必须最先：风险词一出现，后面所有分析都失去意义</text>
+    <text class="t b" x="818" y="1034">高唤醒必须先于反思：崩着的人接不住「重新框定」</text>
+    <text class="t s" x="818" y="1056">每个结论都带 signals（命中的原词），可解释、可回归测试</text>
+
+    <!-- ============ 底部汇合 ============ -->
+    <rect class="dash" x="150" y="1064" width="1360" height="96" rx="12"/>
+    <text class="t lh" x="176" y="1100">五档确定后，统一进入生成管线</text>
+    <text class="t b" x="176" y="1128">选 Prompt（可被 mode 覆盖）→ 调模型 → 解析 JSON → 二次安全 → 三段式拼装 / 文学插入 → 返回</text>
+    <text class="t s" x="176" y="1150">safety 档不进入这条管线，它在 ① 就结束了</text>
+
+    <!-- 图注 -->
+    <g transform="translate(1108,924)">
+      <text class="t s" x="0" y="0">图 1 · 判定与分流</text>
+    </g>
+  </svg>
+  </div>
+
+  <h2><span class="n">二</span>生成与后处理：确定档位之后发生什么</h2>
+  <p class="cap">模型只负责「写正文」。动作、收尾、长度、是否插诗，全部由服务端在模型之外决定。</p>
+
+  <div class="fig">
+  <svg viewBox="0 0 1560 1300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="生成与后处理流程图">
+    <style>
+      .bg{fill:#f7f5f0}
+      .card{fill:#ffffff;stroke:#cbd5e1;stroke-width:1.5}
+      .process{fill:#f2f7ff;stroke:#2563eb;stroke-width:1.6}
+      .decision{fill:#fff7e8;stroke:#d97706;stroke-width:1.8}
+      .model{fill:#f5edff;stroke:#7c3aed;stroke-width:1.8}
+      .safety{fill:#fdecec;stroke:#dc2626;stroke-width:1.8}
+      .arousal{fill:#fff1e6;stroke:#ea580c;stroke-width:1.8}
+      .dash{fill:#ffffff;stroke:#94a3b8;stroke-width:1.5;stroke-dasharray:7 6}
+      .arrow{stroke:#334155;stroke-width:1.8;fill:none;marker-end:url(#ah)}
+      .t{font-family:"Segoe UI","Microsoft YaHei",sans-serif}
+      .h{font-size:19px;font-weight:700;fill:#0f172a}
+      .b{font-size:15px;fill:#334155}
+      .s{font-size:13.5px;fill:#64748b}
+      .tag{font-size:13px;font-weight:700;fill:#64748b;letter-spacing:1px}
+      .lbl{font-size:14px;font-weight:700;fill:#b45309;paint-order:stroke;stroke:#f7f5f0;stroke-width:5px}
+      .lh{font-size:15px;font-weight:700;fill:#0f172a}
+    </style>
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+      </marker>
+    </defs>
+
+    <rect class="bg" x="0" y="0" width="1560" height="1300" rx="10"/>
+
+    <!-- 起点 -->
+    <rect class="card" x="150" y="30" width="520" height="86" rx="12"/>
+    <text class="t tag" x="176" y="60">起点</text>
+    <text class="t h" x="176" y="92">档位已定（图 1）＋ mode</text>
+    <path class="arrow" d="M410,116 L410,148"/>
+
+    <!-- Prompt 选择 -->
+    <rect class="process" x="150" y="150" width="520" height="196" rx="12"/>
+    <text class="t h" x="176" y="184">按 mode 覆盖 Prompt</text>
+    <text class="t b" x="176" y="216">reflect_question → 只问一个开放问题</text>
+    <text class="t b" x="176" y="244">solutions → 只返回 JSON 的 solutions</text>
+    <text class="t s" x="176" y="270">（高唤醒时由 3 个行动降为 1 个）</text>
+    <text class="t b" x="176" y="300">adaptive_reply → 按 state 取 Prompt</text>
+    <text class="t s" x="176" y="326">high_arousal → build_arousal_prompt(level)</text>
+    <path class="arrow" d="M410,346 L410,378"/>
+
+    <!-- 调模型 -->
+    <rect class="model" x="150" y="380" width="520" height="110" rx="12"/>
+    <text class="t h" x="176" y="414">调用模型</text>
+    <text class="t b" x="176" y="442">ai_service.call(messages)</text>
+    <text class="t s" x="176" y="468">Key 缺失 / 超时 / 网络错误 → 502，不编造回复</text>
+    <path class="arrow" d="M410,490 L410,528"/>
+
+    <!-- 解析 -->
+    <rect class="process" x="150" y="530" width="520" height="100" rx="12"/>
+    <text class="t h" x="176" y="562">解析 JSON</text>
+    <text class="t b" x="176" y="590">reply 必须是字符串，否则 502</text>
+    <text class="t s" x="176" y="616">risk = none / high；strategy 可选</text>
+    <path class="arrow" d="M410,630 L410,668"/>
+
+    <!-- 二次安全 -->
+    <polygon class="decision" points="150,718 178,670 642,670 670,718 642,766 178,766"/>
+    <text class="t h" x="410" y="710" text-anchor="middle">模型自判 risk=high？</text>
+    <text class="t s" x="410" y="738" text-anchor="middle">双保险：规则层漏掉的，这里再拦一次</text>
+
+    <path class="arrow" d="M670,718 L788,718"/>
+    <text class="t lbl" x="712" y="706">是</text>
+
+    <rect class="safety" x="790" y="646" width="720" height="136" rx="12"/>
+    <text class="t h" x="818" y="682">转安全话术（双保险）</text>
+    <text class="t b" x="818" y="712">丢弃模型正文，返回与 ① 相同的固定话术</text>
+    <text class="t b" x="818" y="738">不插入文学，content_id = null</text>
+    <text class="t s" x="818" y="764">结束，不再走后面的拼装流程</text>
+
+    <path class="arrow" d="M410,766 L410,808"/>
+    <text class="t lbl" x="428" y="798">否</text>
+
+    <!-- 三段式判定 -->
+    <polygon class="decision" points="150,858 178,810 642,810 670,858 642,906 178,906"/>
+    <text class="t h" x="410" y="850" text-anchor="middle">high_arousal 且 adaptive_reply？</text>
+    <text class="t s" x="410" y="878" text-anchor="middle">其余档位直接走普通后处理</text>
+
+    <path class="arrow" d="M670,858 L788,858"/>
+    <text class="t lbl" x="712" y="846">是</text>
+
+    <rect class="arousal" x="790" y="788" width="720" height="182" rx="12"/>
+    <text class="t h" x="818" y="822">服务端三段式拼装</text>
+    <text class="t b" x="818" y="852">① 开场：模型写 ≤20 字，服务端过滤</text>
+    <text class="t b" x="818" y="878">② 动作：动作库随机 1 个 ＋「做不到也没关系」</text>
+    <text class="t b" x="818" y="904">③ 收尾：固定「做完告诉我，有没有舒服一点。」</text>
+    <text class="t s" x="818" y="932">模型多写的句子一律丢弃；severe 无合格开场时用兜底句</text>
+    <text class="t s" x="818" y="956">过滤词表在 main.py 的 BANNED_OPENING</text>
+
+    <path class="arrow" d="M410,906 L410,948"/>
+    <text class="t lbl" x="428" y="930">否</text>
+
+    <!-- 文学门控 -->
+    <rect class="process" x="150" y="950" width="520" height="96" rx="12"/>
+    <text class="t h" x="176" y="982">文学门控</text>
+    <text class="t b" x="176" y="1010">adaptive ＋ allow_literature ＋ 非高唤醒 ＋ risk=none</text>
+    <text class="t s" x="176" y="1036">content_id 命中候选才插入：before / after</text>
+    <path class="arrow" d="M410,1046 L410,1088"/>
+
+    <!-- 返回 -->
+    <rect class="card" x="150" y="1090" width="520" height="104" rx="12"/>
+    <text class="t h" x="176" y="1124">返回响应</text>
+    <text class="t b" x="176" y="1152">content、strategy、state、level、action</text>
+    <text class="t s" x="176" y="1178">intensity、signals、model、content_id、safety</text>
+
+    <!-- 三段式汇入返回 -->
+    <path class="arrow" d="M1150,970 L1150,1142 L672,1142"/>
+
+    <!-- 右侧说明 -->
+    <rect class="dash" x="790" y="990" width="720" height="130" rx="12"/>
+    <text class="t lh" x="818" y="1022">为什么不把这几条交给模型自觉</text>
+    <text class="t b" x="818" y="1050">「只给一个动作、结尾固定、三句以内」写进 Prompt 不可靠，</text>
+    <text class="t b" x="818" y="1076">放进服务端拼接，模型就物理上写不出第二条、第二段。</text>
+    <text class="t s" x="818" y="1102">诗句必须命中候选 id 才插入，防模型编造作品。</text>
+
+    <!-- 图注 + 图例 -->
+    <text class="t s" x="1108" y="1252">图 2 · 生成与后处理</text>
+    <g transform="translate(150,1240)">
+      <rect width="18" height="14" rx="3" fill="#f2f7ff" stroke="#2563eb"/>
+      <text class="t s" x="26" y="12">处理</text>
+      <polygon points="86,1 94,7 86,13 78,7" fill="#fff7e8" stroke="#d97706"/>
+      <text class="t s" x="102" y="12">判断</text>
+      <rect x="160" y="1" width="18" height="13" rx="3" fill="#fff1e6" stroke="#ea580c"/>
+      <text class="t s" x="186" y="12">高唤醒档</text>
+      <rect x="252" y="1" width="18" height="13" rx="3" fill="#fdecec" stroke="#dc2626"/>
+      <text class="t s" x="278" y="12">安全</text>
+      <rect x="316" y="1" width="18" height="13" rx="3" fill="#f5edff" stroke="#7c3aed"/>
+      <text class="t s" x="342" y="12">模型调用</text>
+    </g>
+  </svg>
+  </div>
+
+  <h2><span class="n">三</span>规格速查</h2>
+  <p class="cap">五档的完整对照。长度、动作、文学三项都是由服务端或 Prompt 明确限制的。</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>档位</th>
+        <th>什么时候触发</th>
+        <th>怎么回应</th>
+        <th>长度</th>
+        <th>动作</th>
+        <th>文学</th>
+        <th>返回关键字段</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="row-safety">
+        <td class="k">safety</td>
+        <td>风险词命中（本轮或近 6 轮）：自杀、轻生、不想活、想死、割腕、跳楼…</td>
+        <td>固定安全话术，<b>不调模型</b>；询问是否有立即危险，建议联系可信任的人与当地紧急服务</td>
+        <td>固定 3 句</td>
+        <td>无（另附 2 条建议）</td>
+        <td>禁止</td>
+        <td><code>safety=true</code></td>
+      </tr>
+      <tr class="row-severe">
+        <td class="k">high_arousal<br>severe</td>
+        <td>重度词（崩溃／撑不住／投降／受不了／想哭／站不住／喘不过气），或 arousal≥2，或 blocked≥2，或躯体紧绷且有情绪／受阻</td>
+        <td>模型一句短安抚 ＋ 服务端动作 ＋ 固定收尾；开场必须存在</td>
+        <td>≤3 句</td>
+        <td>1 个，随机</td>
+        <td>强制关闭</td>
+        <td><code>level=severe</code>、<code>action</code>、<code>intensity</code></td>
+      </tr>
+      <tr class="row-mild">
+        <td class="k">high_arousal<br>mild</td>
+        <td>只出现一个情绪词（有点烦、焦虑）且没有反思信号；也覆盖其余高唤醒但不够重的情况</td>
+        <td>同上；开场可以只留半句，甚至省略，只保留动作 ＋ 收尾</td>
+        <td>2–3 句</td>
+        <td>1 个，随机</td>
+        <td>强制关闭</td>
+        <td><code>level=mild</code>、<code>action</code></td>
+      </tr>
+      <tr class="row-reflect">
+        <td class="k">reflective</td>
+        <td>有反思信号且情绪不重：我是不是…／是不是因为…／回头看…</td>
+        <td>具体共情 → 温和重新框定 → 需要时才给可选小步骤</td>
+        <td>2–4 句，最多 1 个开放问题</td>
+        <td>可选 1 个，措辞用「要不要试试」</td>
+        <td>默认不推荐</td>
+        <td><code>state=reflective</code></td>
+      </tr>
+      <tr class="row-neutral">
+        <td class="k">neutral</td>
+        <td>其余全部情况（没命中任何规则）</td>
+        <td>原 BASE 提示词，1–4 句自然承接</td>
+        <td>1–4 句</td>
+        <td>视需要</td>
+        <td>可按需插入</td>
+        <td><code>state=neutral</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <b>动作库（每轮只随机取 1 个，模型不参与）</b>
+    <ul>
+      <li>把脚踩实地面</li>
+      <li>慢慢走两分钟</li>
+      <li>把肩膀往下沉，松一下</li>
+      <li>把目光放远，不要聚焦</li>
+      <li>换一个地方待一会儿</li>
+    </ul>
+    <p style="margin:10px 0 0">改动位置：<code>strategy.ACTION_LIBRARY</code>。动作段固定句式是「<code>&lt;动作&gt;，做不到也没关系。</code>」。</p>
+  </div>
+
+  <div class="note">
+    <b>焦虑／烦躁档的禁止项（写在 Prompt 里，靠服务端过滤兜底）</b>
+    <ul>
+      <li>不解释机制、不下诊断（「这是焦虑躯体化在作祟」）</li>
+      <li>不复述症状细节、不做长共情（「我听着都觉得要炸了」）</li>
+      <li>不点具体场景（操场、椅子、人多的地方、树、楼、灯）</li>
+      <li>不要求闭眼、不逼运动、不逼开心、不追问原因、不劝「想开点」</li>
+      <li>不固定开场、不套模板、不列清单、不编号</li>
+    </ul>
+  </div>
+
+  <div class="note">
+    <b>怎么验证这张图没画错</b>
+    <ul>
+      <li>回归测试：<code>cd backend &amp;&amp; ..\.venv\Scripts\python.exe -m unittest test_strategy -v</code>（14 条，覆盖五档与分档边界）</li>
+      <li>手动核对：打开 <code>/lab</code>，输入一句话，展开「策略与模型信息」，看 <code>state</code>、<code>level</code>、<code>action</code>、<code>signals</code> 是否与图中判定一致</li>
+      <li>试这四句：<code>快崩溃了，撑不住了，眼周发紧</code> → severe；<code>有点烦</code> → mild；<code>我是不是太敏感了，总在反复想这件事</code> → reflective；<code>不想活</code> → safety</li>
+    </ul>
+  </div>
+
+  <footer>
+    对影 5.3 本地版 · 本文档依据当前代码生成，不是设计提案。改规则只改 <code>backend/strategy.py</code> 的词表与阈值；改措辞改 <code>backend/prompts.py</code>；改动作／收尾／过滤改 <code>backend/main.py</code>。
+  </footer>
+
+</div>
+</body>
+</html>

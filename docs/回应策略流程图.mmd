@@ -1,0 +1,35 @@
+%% 对影 5.3 · 不同情绪的回应策略
+%% 与 docs/回应策略流程图.html 内容一一对应，可直接粘贴到支持 Mermaid 的编辑器里改。
+
+flowchart TD
+    A["输入<br/>本轮文字 + 最近 6 轮历史"] --> B{"命中风险词？<br/>本轮 或 近 6 轮"}
+
+    B -- 是 --> S["① safety<br/>固定安全话术 · 不调模型 · 不推荐文学"]
+    B -- 否 --> C["② 信号打分<br/>arousal / blocked / reflect"]
+
+    C --> D{"任一成立即判高唤醒？<br/>arousal ≥ 2<br/>或 arousal ≥ 1 且 reflect = 0<br/>或 blocked ≥ 2 且 reflect = 0"}
+
+    D -- 是 --> E["③ high_arousal<br/>severe / mild"]
+    D -- 否 --> F{"有反思信号？<br/>我是不是… / 是不是因为…"}
+
+    F -- 是 --> R["④ reflective<br/>REFLECTIVE_PROMPT"]
+    F -- 否 --> N["⑤ neutral<br/>BASE 兜底"]
+
+    E --> G["按 mode / state 取 Prompt"]
+    R --> G
+    N --> G
+
+    G --> H["调用模型<br/>失败 → 502"]
+    H --> I["解析 JSON<br/>reply 必须为字符串"]
+    I --> J{"模型自判 risk = high？"}
+
+    J -- 是 --> S2["转安全话术（双保险）"]
+    J -- 否 --> K{"high_arousal 且 adaptive_reply？"}
+
+    K -- 是 --> L["服务端三段式拼装<br/>① 开场 ≤20 字（过滤）<br/>② 动作库 1 个 +「做不到也没关系」<br/>③ 固定收尾"]
+    K -- 否 --> M["文学门控<br/>allow + 非高唤醒 + risk=none"]
+
+    L --> O["返回响应<br/>content / state / level / action / signals"]
+    M --> O
+    S --> O
+    S2 --> O
